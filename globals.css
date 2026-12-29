@@ -1,0 +1,519 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-playfair);
+  --font-display: var(--font-playfair);
+  --font-body-serif: var(--font-lora);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+  --color-amber-800: #92400e;
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+  --color-stone-50: #fafaf9;
+  --color-stone-100: #f5f5f4;
+  --color-stone-200: #e7e5e4;
+  --color-stone-300: #d6d3d1;
+  --color-stone-500: #78716c;
+  --color-stone-600: #57534e;
+  --color-stone-700: #44403c;
+  --color-stone-800: #292524;
+  --color-stone-900: #1c1917;
+}
+
+:root {
+  --radius: 0.625rem;
+  /* DreamCraft Christian Institute Brand Colors
+     Primary: Dark Brown #4A1E1E (shield border)
+     Accent: Golden Brown #C19A6B (book, torch, laurels)
+     Background: Cream #F5F0E6 (shield background) */
+  --background: oklch(0.979 0.010 89.8); /* warm cream-white */
+  --foreground: oklch(0.20 0.02 30); /* near-black with warm undertone */
+  --card: oklch(0.995 0.006 89); /* cream-tinted white */
+  --card-foreground: oklch(0.20 0.02 30);
+  --popover: oklch(0.995 0.006 89);
+  --popover-foreground: oklch(0.20 0.02 30);
+  --primary: oklch(0.300 0.067 22.0); /* Dark Brown #4A1E1E */
+  --primary-foreground: oklch(0.956 0.014 86.1); /* Cream #F5F0E6 */
+  --secondary: oklch(0.711 0.078 71.4); /* Golden Brown #C19A6B */
+  --secondary-foreground: oklch(0.257 0.056 21.7); /* darker brown text on gold */
+  --muted: oklch(0.93 0.014 84); /* soft warm muted */
+  --muted-foreground: oklch(0.50 0.02 40);
+  --accent: oklch(0.711 0.078 71.4); /* Golden Brown #C19A6B */
+  --accent-foreground: oklch(0.257 0.056 21.7);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.907 0.022 81.6); /* warm border #E8DFD0 */
+  --input: oklch(0.907 0.022 81.6);
+  --ring: oklch(0.300 0.067 22.0); /* Dark Brown */
+  --chart-1: oklch(0.300 0.067 22.0); /* Dark Brown */
+  --chart-2: oklch(0.711 0.078 71.4); /* Golden Brown */
+  --chart-3: oklch(0.621 0.080 70.1); /* Dark Gold */
+  --chart-4: oklch(0.386 0.087 22.0); /* Mid Brown */
+  --chart-5: oklch(0.780 0.064 66.9); /* Light Gold */
+  --sidebar: oklch(0.956 0.014 86.1); /* Cream */
+  --sidebar-foreground: oklch(0.20 0.02 30);
+  --sidebar-primary: oklch(0.300 0.067 22.0);
+  --sidebar-primary-foreground: oklch(0.956 0.014 86.1);
+  --sidebar-accent: oklch(0.711 0.078 71.4); /* Golden Brown */
+  --sidebar-accent-foreground: oklch(0.257 0.056 21.7);
+  --sidebar-border: oklch(0.907 0.022 81.6);
+  --sidebar-ring: oklch(0.300 0.067 22.0);
+}
+
+.dark {
+  /* Dark mode retains brand identity: deep brown background, golden accents */
+  --background: oklch(0.18 0.02 30); /* deep warm brown-black */
+  --foreground: oklch(0.956 0.014 86.1); /* Cream text */
+  --card: oklch(0.24 0.025 30); /* slightly lighter brown card */
+  --card-foreground: oklch(0.956 0.014 86.1);
+  --popover: oklch(0.24 0.025 30);
+  --popover-foreground: oklch(0.956 0.014 86.1);
+  --primary: oklch(0.711 0.078 71.4); /* Golden Brown primary in dark */
+  --primary-foreground: oklch(0.20 0.02 30);
+  --secondary: oklch(0.30 0.03 30);
+  --secondary-foreground: oklch(0.956 0.014 86.1);
+  --muted: oklch(0.28 0.02 30);
+  --muted-foreground: oklch(0.72 0.02 70);
+  --accent: oklch(0.30 0.03 30);
+  --accent-foreground: oklch(0.956 0.014 86.1);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.711 0.078 71.4); /* Golden Brown ring */
+  --chart-1: oklch(0.711 0.078 71.4); /* Golden Brown */
+  --chart-2: oklch(0.780 0.064 66.9); /* Light Gold */
+  --chart-3: oklch(0.621 0.080 70.1); /* Dark Gold */
+  --chart-4: oklch(0.386 0.087 22.0); /* Mid Brown */
+  --chart-5: oklch(0.300 0.067 22.0); /* Dark Brown */
+  --sidebar: oklch(0.21 0.022 30);
+  --sidebar-foreground: oklch(0.956 0.014 86.1);
+  --sidebar-primary: oklch(0.711 0.078 71.4);
+  --sidebar-primary-foreground: oklch(0.20 0.02 30);
+  --sidebar-accent: oklch(0.30 0.03 30);
+  --sidebar-accent-foreground: oklch(0.956 0.014 86.1);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.711 0.078 71.4);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Brand font utilities */
+.font-display {
+  font-family: var(--font-playfair), Georgia, "Times New Roman", serif;
+}
+.font-serif-body {
+  font-family: var(--font-lora), Georgia, serif;
+}
+.font-heading {
+  font-family: var(--font-playfair), Georgia, "Times New Roman", serif;
+  letter-spacing: -0.01em;
+}
+
+/* Brand tagline style (italic serif like the logo's tagline) */
+.brand-tagline {
+  font-family: var(--font-lora), Georgia, serif;
+  font-style: italic;
+  letter-spacing: 0.02em;
+}
+
+/* Heraldic shield-inspired decorative top border */
+.brand-rule {
+  height: 3px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    oklch(0.300 0.067 22.0) 15%,
+    oklch(0.711 0.078 71.4) 50%,
+    oklch(0.300 0.067 22.0) 85%,
+    transparent 100%);
+  border-radius: 2px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: oklch(0.711 0.078 71.4 / 0.6); /* Golden Brown */
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.300 0.067 22.0 / 0.7); /* Dark Brown */
+}
+
+/* Smooth scroll */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Gradient text utility - brand: Dark Brown to Golden Brown */
+.gradient-text {
+  background: linear-gradient(135deg, oklch(0.300 0.067 22.0), oklch(0.621 0.080 70.1));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Hero gradient - brand cream to soft gold */
+.hero-gradient {
+  background:
+    radial-gradient(1200px 600px at 10% 0%, oklch(0.93 0.05 75 / 0.55), transparent 60%),
+    radial-gradient(900px 500px at 90% 10%, oklch(0.90 0.06 55 / 0.40), transparent 55%),
+    linear-gradient(135deg, oklch(0.979 0.010 89.8) 0%, oklch(0.956 0.014 86.1) 50%, oklch(0.93 0.02 80) 100%);
+}
+
+/* Brand accent gradient for banners/buttons */
+.brand-gradient {
+  background: linear-gradient(135deg, oklch(0.300 0.067 22.0) 0%, oklch(0.386 0.087 22.0) 100%);
+}
+
+/* Gold accent gradient */
+.gold-gradient {
+  background: linear-gradient(135deg, oklch(0.711 0.078 71.4) 0%, oklch(0.621 0.080 70.1) 100%);
+}
+
+/* Shield/border accent in brand dark brown */
+.brand-border {
+  border-color: oklch(0.300 0.067 22.0);
+}
+
+/* Card hover effect */
+.card-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px -12px oklch(0.300 0.067 22.0 / 0.22);
+  border-color: oklch(0.711 0.078 71.4 / 0.5);
+}
+
+/* Progress bar animation */
+@keyframes progress-fill {
+  from { width: 0; }
+}
+
+.progress-animate {
+  animation: progress-fill 1s ease-out;
+}
+
+/* Fade in animation */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.6s ease-out forwards;
+}
+
+/* Stagger children animation */
+.stagger-children > * {
+  opacity: 0;
+  animation: fadeInUp 0.5s ease-out forwards;
+}
+
+.stagger-children > *:nth-child(1) { animation-delay: 0.1s; }
+.stagger-children > *:nth-child(2) { animation-delay: 0.2s; }
+.stagger-children > *:nth-child(3) { animation-delay: 0.3s; }
+.stagger-children > *:nth-child(4) { animation-delay: 0.4s; }
+.stagger-children > *:nth-child(5) { animation-delay: 0.5s; }
+.stagger-children > *:nth-child(6) { animation-delay: 0.6s; }
+
+/* Waveform bar animation for audio player */
+@keyframes waveform-bar {
+  0% { transform: scaleY(0.6); }
+  100% { transform: scaleY(1); }
+}
+
+/* ─── Responsive Media Viewer ────────────────────────────────────────────────
+   Makes presentation slides, web books, and embedded content readable on
+   phones and tablets. On small screens (<640px), the container uses a taller
+   aspect ratio (4:3) so slides and text render larger and more legible.
+   On larger screens, the standard 16:9 ratio is used for a cinematic look. */
+
+.responsive-media-viewer {
+  aspect-ratio: 4 / 3; /* taller on mobile — slides/text are readable */
+}
+
+@media (min-width: 640px) {
+  .responsive-media-viewer {
+    aspect-ratio: 16 / 9; /* standard cinematic ratio on larger screens */
+  }
+}
+
+/* Embedded content (flashcards etc.) — on mobile, ensure full-width and
+   no unnecessary padding squeezing the content */
+@media (max-width: 640px) {
+  .embedded-content-mobile-full {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* ── ZoomableMedia 'grow' mode (video zoom) ──────────────────────────────
+   The zoom percentage is passed from React as the --zm-z custom property.
+   Desktop (≥1024px): the video box grows with the zoom but is CAPPED at
+   the full stage width (min(z%, 100%)) — the entire video frame stays
+   visible at every zoom level, nothing is ever cut off at the sides.
+   Below 1024px (phones / small tablets): the box may exceed the viewport
+   and pans horizontally (previous behaviour), keeping the enlarge feature
+   fully usable on narrow screens. */
+.zm-grow {
+  width: min(calc(var(--zm-z, 100) * 1%), 100%);
+}
+
+@media (max-width: 1023px) {
+  .zm-grow {
+    width: calc(var(--zm-z, 100) * 1%);
+  }
+}
+
+
+/* ── RichTextEditor (MDXEditor shell) ──────────────────────────────────────
+   Professional WYSIWYG editor used for course / module / quiz descriptions.
+   Branded to match the app: warm surfaces, maroon accents, app font. */
+.rich-editor-shell .dce-mdx-editor {
+  --basePageBg: transparent;
+  --baseBase: var(--muted);
+  --baseBgSubtle: var(--muted);
+  --baseBg: var(--muted);
+  --baseBgHover: var(--accent);
+  --baseBgActive: var(--accent);
+  --baseLine: var(--border);
+  --baseBorder: var(--border);
+  --baseBorderHover: var(--secondary);
+  --baseText: var(--foreground);
+  --baseTextContrast: var(--foreground);
+  --accentSolid: var(--primary);
+  --accentSolidHover: var(--primary);
+  --accentText: var(--primary);
+  --accentTextContrast: var(--primary-foreground);
+  --font-body: inherit;
+
+  font-size: 0.875rem;
+  font-family: inherit;
+  color: var(--foreground);
+  background: var(--background);
+  border-radius: 0.5rem;
+}
+
+/* Toolbar — compact, wraps on narrow dialogs, subtle bottom border */
+.rich-editor-shell .mdxeditor [class*="_toolbarRoot_"] {
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--muted) 45%, transparent);
+  padding: 0.25rem 0.375rem;
+}
+.rich-editor-shell .mdxeditor [class*="_toolbarRoot_"] svg {
+  width: 15px;
+  height: 15px;
+}
+.rich-editor-shell .mdxeditor [class*="_toolbarRoot_"] button {
+  min-width: 28px;
+}
+
+/* Alignment buttons (custom alignmentPlugin — plain buttons outside the
+   official _toolbarButton css-module class, styled to match) */
+.rich-editor-shell .mdxeditor [class*="_toolbarRoot_"] .dce-align-group {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 4px;
+  gap: 2px;
+}
+.rich-editor-shell .mdxeditor [class*="_toolbarRoot_"] button.dce-align-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  padding: 4px;
+  border-radius: var(--radius-base, 4px);
+  cursor: pointer;
+  color: inherit;
+  font-size: inherit;
+}
+.rich-editor-shell .mdxeditor [class*="_toolbarRoot_"] button.dce-align-btn:hover {
+  background-color: var(--baseBgHover);
+}
+.rich-editor-shell .mdxeditor [class*="_toolbarRoot_"] button.dce-align-btn[data-state='on'] {
+  color: var(--accentTextContrast);
+  background-color: var(--baseBgActive);
+}
+
+/* Typing area — breathing room, min/max height, smooth scrolling */
+.rich-editor-shell .mdxeditor [contenteditable="true"] {
+  min-height: var(--dce-min-h, 120px);
+  max-height: 440px;
+  overflow-y: auto;
+  padding: 0.875rem 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  caret-color: var(--primary);
+}
+.rich-editor-shell .mdxeditor [contenteditable="true"] > *:first-child {
+  margin-top: 0;
+}
+.rich-editor-shell .mdxeditor [contenteditable="true"] .mdxeditor-placeholder {
+  color: var(--muted-foreground);
+}
+
+/* Tables inside the editor */
+.rich-editor-shell .mdxeditor table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+.rich-editor-shell .mdxeditor table td,
+.rich-editor-shell .mdxeditor table th {
+  border: 1px solid var(--border);
+  padding: 0.375rem 0.625rem;
+}
+
+/* Popovers (link dialog, image dialog, block-type dropdown) above dialogs.
+   MDXEditor mounts .mdxeditor-popup-container on document.body with a default
+   z-index of 2 — UNDER the Radix/shadcn dialog overlay (z-50), which made
+   every editor popup unclickable inside the create/edit dialogs. Lift it. */
+.mdxeditor-popup-container {
+  z-index: 300 !important;
+}
+
+/* Code blocks (plain-text editor: textarea + language dropdown) */
+.rich-editor-shell .dce-codeblock {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  margin: 0.75rem 0;
+  background: color-mix(in oklab, var(--muted) 60%, transparent);
+}
+.rich-editor-shell .dce-codeblock-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--muted) 55%, transparent);
+}
+.rich-editor-shell .dce-codeblock-lang {
+  font-size: 0.75rem;
+  font-family: inherit;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  padding: 0.2rem 0.4rem;
+  cursor: pointer;
+}
+.rich-editor-shell .dce-codeblock-hint {
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+}
+.rich-editor-shell .dce-codeblock-area {
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  max-height: 360px;
+  resize: vertical;
+  padding: 0.75rem 0.875rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--foreground);
+  background: transparent;
+  border: 0;
+  outline: none;
+  tab-size: 2;
+}
+.rich-editor-shell .dce-codeblock-area:focus {
+  outline: none;
+}
+
+/* Inline images inside the editor */
+.rich-editor-shell .mdxeditor img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+}
+
+/* Code blocks inside rendered RichTextView output */
+.rich-text-view pre > code {
+  display: block;
+  white-space: pre;
+}
+
+/* Paragraph alignment directives rendered by RichTextView
+   (:::align{align=center} written by the editor's alignment buttons) */
+.md-align-left { text-align: left; }
+.md-align-center { text-align: center; }
+.md-align-right { text-align: right; }
+.md-align-justify { text-align: justify; }
