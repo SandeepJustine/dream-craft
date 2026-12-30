@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
         id: true,
         name: true,
         email: true,
+        studentId: true,
         avatar: true,
         role: true,
         country: true,

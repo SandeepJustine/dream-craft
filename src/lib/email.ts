@@ -346,7 +346,7 @@ async function sendBrandedEmail({
 /**
  * Welcome email for brand-new signups (fired from the register action).
  */
-export async function sendSignupWelcomeEmail(user: { id: string; email: string; name: string }): Promise<SendEmailResult> {
+export async function sendSignupWelcomeEmail(user: { id: string; email: string; name: string; studentId?: string | null }): Promise<SendEmailResult> {
   const base = await resolveSiteUrl()
   return sendBrandedEmail({
     to: user.email,
@@ -356,6 +356,7 @@ export async function sendSignupWelcomeEmail(user: { id: string; email: string; 
     heading: `Welcome, ${user.name || 'Student'}!`,
     introLines: [
       `We are delighted you have joined DreamCraft Christian Institute — a community of learners growing in faith and knowledge, one lesson at a time.`,
+      `Your official Student ID is ${user.studentId || 'on its way'} — it identifies you on your certificates and transcripts, so please keep it safe.`,
       `You have taken the first step of your learning journey. Now let's make the most of it! Here are three quick ways to get started:`,
       `- Browse the course catalog and enroll in courses that spark your calling.`,
       `- Visit your My Learning dashboard to track lessons, quizzes, and progress.`,

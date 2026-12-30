@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
 
     const user = await db.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, email: true, country: true },
+      select: { id: true, name: true, email: true, studentId: true, country: true },
     })
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
 
@@ -214,7 +214,7 @@ export async function GET(request: NextRequest) {
     const infoRows: [string, string][][] = [
       [
         ['Student', user.name || 'Student'],
-        ['Student ID', user.email],
+        ['Student ID', user.studentId || user.email],
       ],
       [
         ['Course', gradebook.title],

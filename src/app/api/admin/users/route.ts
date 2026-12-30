@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
       where.OR = [
         { name: { contains: search } },
         { email: { contains: search } },
+        { studentId: { contains: search } },
       ]
     }
 
@@ -21,6 +22,7 @@ export async function GET(request: NextRequest) {
       select: {
         id: true,
         email: true,
+        studentId: true,
         name: true,
         avatar: true,
         role: true,

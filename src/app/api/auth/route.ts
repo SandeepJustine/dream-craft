@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { randomUUID } from 'crypto'
 import { sendSignupWelcomeEmail } from '@/lib/email'
+import { assignStudentIdToUser } from '@/lib/studentId'
 
 // Simple hash function for demo purposes (not production-grade)
 function simpleHash(password: string): string {
@@ -48,14 +49,22 @@ export async function POST(request: NextRequest) {
         },
       })
 
+      // Auto-assign the official Student ID the moment someone becomes a student
+      let studentId: string | null = null
+      try {
+        studentId = await assignStudentIdToUser(user.id)
+      } catch (idError) {
+        console.error('[AUTH] Student ID assignment failed:', idError)
+      }
+
       // Fire-and-forget signup welcome email — never block registration on email
-      sendSignupWelcomeEmail({ id: user.id, email: user.email, name: user.name || 'Student' }).catch((emailError) => {
+      sendSignupWelcomeEmail({ id: user.id, email: user.email, name: user.name || 'Student', studentId }).catch((emailError) => {
         console.error('[AUTH] Failed to send signup welcome email:', emailError)
       })
 
-      // Return user without password
+      // Return user without password (with the freshly assigned Student ID)
       const { password: _, ...userWithoutPassword } = user
-      return NextResponse.json({ user: userWithoutPassword, message: 'Registration successful' }, { status: 201 })
+      return NextResponse.json({ user: { ...userWithoutPassword, studentId }, message: 'Registration successful' }, { status: 201 })
     }
 
     if (action === 'update') {
@@ -304,6 +313,15 @@ export async function POST(request: NextRequest) {
         role: 'student',
       },
     })
+
+    // Auto-assign the official Student ID the moment someone becomes a student
+    if (user.role === 'student' && !user.studentId) {
+      const studentId = await assignStudentIdToUser(user.id).catch((idError) => {
+        console.error('[AUTH] Student ID assignment failed:', idError)
+        return null
+      })
+      if (studentId) user.studentId = studentId
+    }
 
     const { password: _, ...userWithoutPassword } = user
     return NextResponse.json(userWithoutPassword)

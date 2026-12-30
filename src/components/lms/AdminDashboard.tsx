@@ -187,6 +187,7 @@ interface AnalyticsData {
 interface AdminUser {
   id: string
   email: string
+  studentId?: string | null
   name: string
   avatar: string | null
   role: string
@@ -881,8 +882,9 @@ function UsersSection() {
       return
     }
     const csv = buildCSV(
-      ['Name', 'Email', 'Role', 'Phone', 'Country', 'Enrolled Courses', 'Certificates', 'Quiz Attempts', 'Joined'],
+      ['Student ID', 'Name', 'Email', 'Role', 'Phone', 'Country', 'Enrolled Courses', 'Certificates', 'Quiz Attempts', 'Joined'],
       users.map((u) => [
+        u.studentId || '',
         u.name || '',
         u.email,
         u.role,
@@ -1024,6 +1026,9 @@ function UsersSection() {
                         <div className="min-w-0">
                           <p className="text-sm font-medium truncate max-w-[180px]">{user.name}</p>
                           <p className="text-xs text-muted-foreground truncate max-w-[180px]">{user.email}</p>
+                          {user.studentId && user.role === 'student' && (
+                            <p className="text-[10px] font-mono text-amber-700 dark:text-amber-400">Student ID: {user.studentId}</p>
+                          )}
                         </div>
                       </div>
                     </TableCell>

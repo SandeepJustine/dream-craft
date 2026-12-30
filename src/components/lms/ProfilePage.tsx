@@ -49,12 +49,14 @@ import {
   Link2,
   Trash2,
   Sparkles,
+  Hash,
 } from 'lucide-react'
 
 interface UserProfile {
   id: string
   name: string | null
   email: string
+  studentId?: string | null
   avatar: string | null
   role: string
   bio: string | null
@@ -556,6 +558,12 @@ export function ProfilePage() {
                     <Shield className="h-3 w-3 mr-1" />
                     {profile?.role || currentUser.role || 'Student'}
                   </Badge>
+                  {(profile?.studentId || (currentUser as UserProfile).studentId) && (
+                    <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200 text-xs font-mono">
+                      <Hash className="h-3 w-3 mr-1" />
+                      Student ID: {profile?.studentId || (currentUser as UserProfile).studentId}
+                    </Badge>
+                  )}
                 </div>
               </div>
 
@@ -636,6 +644,23 @@ export function ProfilePage() {
                   className="max-w-md"
                 />
               </div>
+
+              {/* Student ID (read-only, official identification) */}
+              {(profile?.studentId || (currentUser as UserProfile).studentId) && (
+                <div className="space-y-2">
+                  <Label htmlFor="studentId" className="text-sm font-medium flex items-center gap-1.5">
+                    <Hash className="h-3.5 w-3.5 text-muted-foreground" />
+                    Student ID
+                  </Label>
+                  <Input
+                    id="studentId"
+                    value={profile?.studentId || (currentUser as UserProfile).studentId || ''}
+                    disabled
+                    className="max-w-md bg-muted/50 font-mono"
+                  />
+                  <p className="text-xs text-muted-foreground">Your official identification — appears on your certificates and transcripts</p>
+                </div>
+              )}
 
               {/* Email (read-only) */}
               <div className="space-y-2">

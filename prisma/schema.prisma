@@ -10,6 +10,7 @@ datasource db {
 model User {
   id           String        @id @default(cuid())
   email        String        @unique
+  studentId    String?       @unique // official student identification, e.g. DCI-2026-0001 — assigned automatically at signup
   name         String?
   password     String?
   avatar       String?

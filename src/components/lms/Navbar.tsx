@@ -49,6 +49,7 @@ import {
   Heart,
   MessageCircle,
   ShoppingBag,
+  Download,
   Users,
 } from 'lucide-react'
 import { LanguageSwitcher } from '@/components/lms/LanguageSwitcher'
@@ -71,24 +72,19 @@ function useMounted() {
   return useSyncExternalStore(emptySubscribe, () => true, () => false)
 }
 
-type NavItem = { page: Page; label: string; icon: React.ReactNode; children?: NavItem[] }
-
-const publicNavItems: NavItem[] = [
+const publicNavItems: { page: Page; label: string; icon: React.ReactNode }[] = [
   { page: 'home', label: 'Home', icon: <Home className="h-4 w-4" /> },
   { page: 'courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" /> },
-  {
-    page: 'about',
-    label: 'About Us',
-    icon: <Info className="h-4 w-4" />,
-    children: [{ page: 'doctrine', label: 'Our Doctrine', icon: <FileText className="h-4 w-4" /> }],
-  },
+  { page: 'about', label: 'About Us', icon: <Info className="h-4 w-4" /> },
+  { page: 'doctrine', label: 'Our Doctrine', icon: <FileText className="h-4 w-4" /> },
   { page: 'apply', label: 'Apply', icon: <GraduationCap className="h-4 w-4" /> },
   { page: 'donate', label: 'Donate', icon: <Heart className="h-4 w-4" /> },
   { page: 'store', label: 'Store', icon: <ShoppingBag className="h-4 w-4" /> },
   { page: 'community', label: 'Community', icon: <Users className="h-4 w-4" /> },
+  { page: 'downloads', label: 'Downloads', icon: <Download className="h-4 w-4" /> },
 ]
 
-const authNavItems: NavItem[] = [
+const authNavItems: { page: Page; label: string; icon: React.ReactNode }[] = [
   { page: 'home', label: 'Home', icon: <Home className="h-4 w-4" /> },
   { page: 'courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" /> },
   { page: 'dashboard', label: 'My Learning', icon: <LayoutDashboard className="h-4 w-4" /> },
@@ -98,6 +94,7 @@ const authNavItems: NavItem[] = [
   { page: 'donate', label: 'Donate', icon: <Heart className="h-4 w-4" /> },
   { page: 'store', label: 'Store', icon: <ShoppingBag className="h-4 w-4" /> },
   { page: 'community', label: 'Community', icon: <Users className="h-4 w-4" /> },
+  { page: 'downloads', label: 'Downloads', icon: <Download className="h-4 w-4" /> },
 ]
 
 function ThemeToggle() {
@@ -498,30 +495,7 @@ export function Navbar() {
 
           {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-1">
-            {navItems.map((item) => item.children ? (
-              <DropdownMenu key={item.page}>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    className={`flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                      [item, ...item.children].some((sub) => sub.page === currentPage)
-                        ? 'text-primary bg-primary/5'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                    }`}
-                  >
-                    {item.label}
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-48">
-                  {[item, ...item.children].map((sub) => (
-                    <DropdownMenuItem key={sub.page} onClick={() => handleNavClick(sub.page)} className="cursor-pointer">
-                      {sub.icon}
-                      {sub.label}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
+            {navItems.map((item) => (
               <button
                 key={item.page}
                 onClick={() => handleNavClick(item.page)}
@@ -700,13 +674,11 @@ export function Navbar() {
                   )}
 
                   <nav className="flex-1 p-4 space-y-1">
-                    {navItems.flatMap((item) => [item, ...(item.children ?? [])]).map((item) => (
+                    {navItems.map((item) => (
                       <button
                         key={item.page}
                         onClick={() => handleNavClick(item.page)}
                         className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${
-                          item.page === 'doctrine' ? 'pl-10' : ''
-                        } ${
                           currentPage === item.page
                             ? 'text-primary bg-primary/5'
                             : 'text-muted-foreground hover:text-foreground hover:bg-accent'
