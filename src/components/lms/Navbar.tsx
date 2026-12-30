@@ -49,7 +49,6 @@ import {
   Heart,
   MessageCircle,
   ShoppingBag,
-  Download,
   Users,
 } from 'lucide-react'
 import { LanguageSwitcher } from '@/components/lms/LanguageSwitcher'
@@ -81,7 +80,6 @@ const publicNavItems: { page: Page; label: string; icon: React.ReactNode }[] = [
   { page: 'donate', label: 'Donate', icon: <Heart className="h-4 w-4" /> },
   { page: 'store', label: 'Store', icon: <ShoppingBag className="h-4 w-4" /> },
   { page: 'community', label: 'Community', icon: <Users className="h-4 w-4" /> },
-  { page: 'downloads', label: 'Downloads', icon: <Download className="h-4 w-4" /> },
 ]
 
 const authNavItems: { page: Page; label: string; icon: React.ReactNode }[] = [
@@ -94,7 +92,6 @@ const authNavItems: { page: Page; label: string; icon: React.ReactNode }[] = [
   { page: 'donate', label: 'Donate', icon: <Heart className="h-4 w-4" /> },
   { page: 'store', label: 'Store', icon: <ShoppingBag className="h-4 w-4" /> },
   { page: 'community', label: 'Community', icon: <Users className="h-4 w-4" /> },
-  { page: 'downloads', label: 'Downloads', icon: <Download className="h-4 w-4" /> },
 ]
 
 function ThemeToggle() {
