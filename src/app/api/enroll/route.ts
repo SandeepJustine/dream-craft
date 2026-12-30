@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { notifyEnrollment } from '@/lib/notifications'
+import { sendEnrollmentWelcomeEmail } from '@/lib/email'
 
 export async function POST(request: NextRequest) {
   try {
@@ -106,6 +107,15 @@ export async function POST(request: NextRequest) {
       } catch (notifError) {
         console.error('Failed to send enrollment notification:', notifError)
       }
+
+      // Fire-and-forget branded enrollment welcome email — never let email
+      // failure break the enrollment flow
+      sendEnrollmentWelcomeEmail(
+        { id: student.id, email: student.email, name: student.name || 'Student' },
+        { id: courseId, title: course.title }
+      ).catch((emailError) => {
+        console.error('Failed to send enrollment welcome email:', emailError)
+      })
 
       return NextResponse.json({ enrollment, message: 'Student enrolled successfully' }, { status: 201 })
     }
@@ -214,6 +224,15 @@ export async function POST(request: NextRequest) {
           student.name || 'Student',
           student.email
         )
+
+        // Fire-and-forget branded enrollment welcome email — never let email
+        // failure break the enrollment flow
+        sendEnrollmentWelcomeEmail(
+          { id: student.id, email: student.email, name: student.name || 'Student' },
+          { id: courseId, title: course.title }
+        ).catch((emailError) => {
+          console.error('Failed to send enrollment welcome email:', emailError)
+        })
       }
     } catch (notifError) {
       console.error('Failed to send enrollment notification:', notifError)

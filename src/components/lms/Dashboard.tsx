@@ -7,6 +7,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
 import { AnnouncementBoard } from '@/components/lms/AnnouncementBoard'
+import { GradeBookTab } from './GradeBookTab'
+import { TranscriptsTab } from './TranscriptsTab'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   BookOpen,
@@ -27,6 +29,8 @@ import {
   MessageSquare,
   Users,
   Heart,
+  ClipboardList,
+  ScrollText,
 } from 'lucide-react'
 import { CourseImage } from './CourseImage'
 import { normalizeImageUrl } from '@/lib/cloud-embed'
@@ -96,6 +100,7 @@ export function Dashboard() {
   const [enrollments, setEnrollments] = useState<EnrollmentData[]>([])
   const [liveClasses, setLiveClasses] = useState<LiveClassData[]>([])
   const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState('learning')
 
   function calculateLetterGrade(score: number): string {
     if (score >= 97) return 'A+'
@@ -296,11 +301,15 @@ export function Dashboard() {
             management controls (create/edit/delete) via the canManage prop. */}
         <AnnouncementBoard canManage={currentUser?.role === 'admin' || currentUser?.role === 'instructor'} />
 
-        <Tabs defaultValue="learning" className="w-full">
-          <TabsList className="mb-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="mb-6 h-auto max-w-full flex-wrap">
             <TabsTrigger value="learning">
               <BookOpen className="h-4 w-4 mr-1.5" />
               My Learning
+            </TabsTrigger>
+            <TabsTrigger value="gradebook">
+              <ClipboardList className="h-4 w-4 mr-1.5" />
+              Grade Book
             </TabsTrigger>
             <TabsTrigger value="completed">
               <Trophy className="h-4 w-4 mr-1.5" />
@@ -309,6 +318,10 @@ export function Dashboard() {
             <TabsTrigger value="certificates">
               <Award className="h-4 w-4 mr-1.5" />
               Certificates
+            </TabsTrigger>
+            <TabsTrigger value="transcripts">
+              <ScrollText className="h-4 w-4 mr-1.5" />
+              Transcripts
             </TabsTrigger>
           </TabsList>
 
@@ -626,6 +639,18 @@ export function Dashboard() {
                 </Button>
               </div>
             )}
+          </TabsContent>
+
+          {/* Grade Book Tab — every quiz, final exam and assignment grade,
+              updated automatically; final grade once the course is completed */}
+          <TabsContent value="gradebook">
+            {currentUser && <GradeBookTab userId={currentUser.id} />}
+          </TabsContent>
+
+          {/* Transcripts Tab — one official branded PDF transcript per
+              completed course, with the DreamCraft logo as the watermark */}
+          <TabsContent value="transcripts">
+            {currentUser && <TranscriptsTab userId={currentUser.id} />}
           </TabsContent>
         </Tabs>
 

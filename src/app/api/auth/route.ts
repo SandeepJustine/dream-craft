@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { randomUUID } from 'crypto'
+import { sendSignupWelcomeEmail } from '@/lib/email'
 
 // Simple hash function for demo purposes (not production-grade)
 function simpleHash(password: string): string {
@@ -45,6 +46,11 @@ export async function POST(request: NextRequest) {
           password: hashedPassword,
           role: 'student',
         },
+      })
+
+      // Fire-and-forget signup welcome email — never block registration on email
+      sendSignupWelcomeEmail({ id: user.id, email: user.email, name: user.name || 'Student' }).catch((emailError) => {
+        console.error('[AUTH] Failed to send signup welcome email:', emailError)
       })
 
       // Return user without password

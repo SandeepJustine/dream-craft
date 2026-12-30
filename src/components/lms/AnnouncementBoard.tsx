@@ -297,7 +297,7 @@ export function AnnouncementBoard({ canManage = false }: AnnouncementBoardProps)
                   className={`rounded-lg border ${config.border} ${config.bg} p-4`}
                 >
                   <div className="flex items-start gap-3">
-                    <div className={`shrink-0 mt-0.5 ${config.color}`}>
+                    <div className={`hidden sm:block shrink-0 mt-0.5 ${config.color}`}>
                       <TypeIcon className="h-5 w-5" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -390,7 +390,7 @@ export function AnnouncementBoard({ canManage = false }: AnnouncementBoardProps)
                 minHeight={160}
               />
               <p className="text-[11px] text-muted-foreground">
-                Full formatting supported — <strong>bold</strong>, <em>italic</em>, headings, lists, tables, links, images (upload or drag-and-drop) and HTML/code snippets. {formBody.length.toLocaleString()}/{ANNOUNCEMENT_MAX_CHARS.toLocaleString()} characters
+                Full formatting supported — bold, italic, headings, lists, links and images. <strong>Paste an HTML snippet and students see it rendered as a styled message</strong> (use the code block with language <em>HTML</em>, or paste it straight in). To show code <em>as</em> code, use a <em>Plain text</em> block. {formBody.length.toLocaleString()}/{ANNOUNCEMENT_MAX_CHARS.toLocaleString()} characters
               </p>
             </div>
             <div className="grid grid-cols-2 gap-4">

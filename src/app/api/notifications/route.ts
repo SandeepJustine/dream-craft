@@ -10,6 +10,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'userId is required' }, { status: 400 })
     }
 
+    // Engagement heartbeat — dashboards poll this endpoint, so keep the
+    // user's lastActiveAt fresh for the inactivity email sweeps.
+    // Fire-and-forget: never block or fail the notification fetch.
+    db.user.update({ where: { id: userId }, data: { lastActiveAt: new Date() } }).catch(() => {})
+
     const notifications = await db.notification.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },

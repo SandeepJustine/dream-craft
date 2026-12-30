@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { sendEmail, sendWelcomeEmail, sendPasswordResetEmail, sendCourseCompletionEmail } from '@/lib/email'
+import {
+  sendEmail,
+  sendWelcomeEmail,
+  sendPasswordResetEmail,
+  sendCourseCompletionEmail,
+  sendTestEmail,
+  runInactivitySweep,
+} from '@/lib/email'
 
 export async function GET(request: NextRequest) {
   try {
@@ -33,12 +40,14 @@ export async function GET(request: NextRequest) {
       ])
 
       // Get stats
-      const [sentCount, failedCount, welcomeCount, resetCount, completeCount] = await Promise.all([
+      const [sentCount, failedCount, welcomeCount, resetCount, completeCount, enrollWelcomeCount, nudgeCount] = await Promise.all([
         db.emailLog.count({ where: { status: 'sent' } }),
         db.emailLog.count({ where: { status: 'failed' } }),
         db.emailLog.count({ where: { type: 'welcome' } }),
         db.emailLog.count({ where: { type: 'password_reset' } }),
         db.emailLog.count({ where: { type: 'course_complete' } }),
+        db.emailLog.count({ where: { type: 'enroll_welcome' } }),
+        db.emailLog.count({ where: { type: 'inactivity_nudge' } }),
       ])
 
       return NextResponse.json({
@@ -51,6 +60,8 @@ export async function GET(request: NextRequest) {
           welcome: welcomeCount,
           passwordReset: resetCount,
           courseComplete: completeCount,
+          enrollWelcome: enrollWelcomeCount,
+          inactivityNudge: nudgeCount,
         },
       })
     }
@@ -66,6 +77,41 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { action } = body
+
+    // ── Admin actions: send test email / run inactivity sweep ──
+    if (action === 'test' || action === 'sweep') {
+      const { userId } = body
+      if (!userId) {
+        return NextResponse.json({ error: 'userId is required' }, { status: 400 })
+      }
+
+      // Verify requester is an admin (same role-check pattern as community channels)
+      const requester = await db.user.findUnique({ where: { id: userId } })
+      if (!requester) {
+        return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      }
+      if (requester.role !== 'admin') {
+        return NextResponse.json({ error: 'Only admins can perform email actions' }, { status: 403 })
+      }
+
+      if (action === 'test') {
+        const result = await sendTestEmail(requester.email)
+        return NextResponse.json({
+          ok: result.ok,
+          status: result.status,
+          to: requester.email,
+          message: result.status === 'sent'
+            ? 'Test email sent via SMTP'
+            : result.status === 'logged'
+              ? 'SMTP not configured — test email was logged only'
+              : 'Test email failed to send',
+        })
+      }
+
+      // action === 'sweep'
+      const summary = await runInactivitySweep()
+      return NextResponse.json({ ok: true, summary })
+    }
 
     if (action === 'send-welcome') {
       const { email, name, userId } = body
@@ -99,7 +145,7 @@ export async function POST(request: NextRequest) {
       if (!to || !subject || !emailBody || !type) {
         return NextResponse.json({ error: 'To, subject, body, and type are required' }, { status: 400 })
       }
-      const result = await sendEmail({ to, subject, body: emailBody, type, userId })
+      const result = await sendEmail({ to, subject, text: emailBody, type, userId })
       return NextResponse.json({ success: result, message: 'Custom email sent' })
     }
 

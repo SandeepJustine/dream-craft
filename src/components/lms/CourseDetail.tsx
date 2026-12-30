@@ -1,5 +1,5 @@
 'use client'
-import { RichTextView } from './RichTextView'
+
 import { useState, useEffect } from 'react'
 import { useAppStore } from '@/lib/store'
 import { Button } from '@/components/ui/button'
@@ -83,31 +83,6 @@ interface CourseData {
   certPathOrder?: number
   diplomaPathOrder?: number
   degreePathOrder?: number
-}
-
-function CourseDescription({ description }: { description: string }) {
-  if (!description) return null
-
-  // Decode HTML entities and preserve supported formatting.
-  const hasHtml = /<\/?[a-z][\s\S]*?>/i.test(description)
-
-  if (hasHtml) {
-    return (
-      <div
-        className="course-description text-lg text-muted-foreground mb-6 leading-relaxed
-          [&_p]:mb-3 [&_strong]:font-semibold [&_ul]:list-disc
-          [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6
-          [&_li]:mb-1 [&_a]:text-primary [&_a]:underline"
-        dangerouslySetInnerHTML={{ __html: description }}
-      />
-    )
-  }
-
-  return (
-    <div className="text-lg text-muted-foreground mb-6 leading-relaxed whitespace-pre-line">
-      {description.replace(/&#x20;/gi, ' ')}
-    </div>
-  )
 }
 
 export function CourseDetail() {
@@ -318,10 +293,10 @@ export function CourseDetail() {
               <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
                 {course.title}
               </h1>
-	      <RichTextView
-                content={course.description}
-                className="mb-6 text-lg text-muted-foreground"
-              />
+
+              <p className="text-lg text-muted-foreground mb-6 leading-relaxed">
+                {course.description}
+              </p>
 
               <div className="flex flex-wrap gap-6 text-sm text-muted-foreground">
                 <div className="flex items-center gap-1.5">

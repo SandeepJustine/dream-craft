@@ -55,15 +55,17 @@ interface FenceToken {
 }
 
 /**
- * Alternation order matters: align markers are matched first, then foreign
- * named fences (`:::info`, `:::quote`…), then bare `:::` closers — so a
- * foreign fence is never mistaken for alignment damage and is passed through
- * byte-for-byte. Closers must be followed by end-of-line (own line or trailing
- * a paragraph) or by more text with whitespace on both sides — never by a word
- * character (`:::info` stays intact) or another colon (`::::` stays intact).
+ * Alternation order matters: align markers are matched first (with their
+ * attribute payload), then foreign named fences (`:::info`, `:::typography{…}`…
+ * — attributes included so the fence line stays intact), then bare `:::`
+ * closers — so a foreign fence is never mistaken for alignment damage and is
+ * passed through byte-for-byte. Closers must be followed by end-of-line (own
+ * line or trailing a paragraph) or by more text with whitespace on both
+ * sides — never by a word character (`:::info` stays intact) or another
+ * colon (`::::` stays intact).
  */
 const FENCE_TOKEN_RE =
-  /:::[ \t]*align[ \t]*\{[ \t]*align[ \t]*=[ \t]*["']?([a-zA-Z]+)["']?[ \t]*\}|:::[ \t]*[a-zA-Z][\w-]*|(?:^|\n)[ \t]*:::[ \t]*(?=\n|$)|[ \t]:::[ \t]*(?=\n|$)|[ \t]:::[ \t]+(?=\S)/g
+  /:::[ \t]*align[ \t]*\{[ \t]*align[ \t]*=[ \t]*["']?([a-zA-Z]+)["']?[ \t]*\}|:::[ \t]*[a-zA-Z][\w-]*(?:[ \t]*\{[^}]*\})?|(?:^|\n)[ \t]*:::[ \t]*(?=\n|$)|[ \t]:::[ \t]*(?=\n|$)|[ \t]:::[ \t]+(?=\S)/g
 
 export function normalizeAlignMarkers(input: string): string {
   if (!input || !input.includes(':::')) return input
@@ -104,9 +106,17 @@ export function normalizeAlignMarkers(input: string): string {
     pos = token.end
 
     if (token.kind === 'foreign') {
-      // A non-alignment directive fence (`:::info`…) — pass through untouched.
+      // A non-alignment directive fence (`:::info`, `:::typography{…}`…) —
+      // pass the fence line through verbatim, but make sure it starts its
+      // own block: a blank line before it when content precedes (glued
+      // markers get separated so remark can parse them; well-formed content
+      // — which already has the blank line — stays byte-for-byte identical).
       foreignDepth += 1
-      appendSegment(token.raw as string)
+      if (out.length > 0) {
+        if (!out.endsWith('\n')) out += '\n'
+        if (!out.endsWith('\n\n')) out += '\n'
+      }
+      out += token.raw as string
       needsLineBreak = true
       continue
     }

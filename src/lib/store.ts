@@ -32,6 +32,7 @@ export type Page =
   | 'admin-donations'
   | 'admin-live-chat'
   | 'admin-announcements'
+  | 'admin-email'
   | 'instructor-dashboard'
   | 'instructor-courses'
   | 'instructor-students'
@@ -43,7 +44,9 @@ export type Page =
   | 'instructor-messages'
   | 'instructor-announcements'
   | 'store'
+  | 'community'
   | 'faculty'
+  | 'downloads'
 
 interface AppState {
   currentPage: Page

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef, Fragment } from 'react'
-import { useAppStore } from '@/lib/store'
+import { useAppStore, type Page } from '@/lib/store'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
@@ -128,7 +128,7 @@ import { buildCSV, downloadCSVFile, csvDateTime, csvToday, slugify } from '@/lib
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-type AdminPage = 'admin-dashboard' | 'admin-users' | 'admin-courses' | 'admin-analytics' | 'admin-library' | 'admin-cert-orders' | 'admin-messages' | 'admin-donations' | 'admin-settings' | 'admin-live-chat' | 'admin-announcements'
+type AdminPage = 'admin-dashboard' | 'admin-users' | 'admin-courses' | 'admin-analytics' | 'admin-library' | 'admin-cert-orders' | 'admin-messages' | 'admin-donations' | 'admin-settings' | 'admin-live-chat' | 'admin-announcements' | 'admin-email'
 
 interface AnalyticsOverview {
   totalUsers: number
@@ -250,7 +250,7 @@ interface FacultyMember {
 
 // ─── Sidebar Navigation Config ───────────────────────────────────────────────
 
-const NAV_ITEMS: { page: AdminPage; label: string; icon: typeof LayoutDashboard }[] = [
+const NAV_ITEMS: { page: AdminPage | 'community'; label: string; icon: typeof LayoutDashboard }[] = [
   { page: 'admin-dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { page: 'admin-users', label: 'Users', icon: Users },
   { page: 'admin-courses', label: 'Courses', icon: BookOpen },
@@ -260,7 +260,9 @@ const NAV_ITEMS: { page: AdminPage; label: string; icon: typeof LayoutDashboard 
   { page: 'admin-donations', label: 'Donations', icon: Heart },
   { page: 'admin-library', label: 'Library', icon: Library },
   { page: 'admin-cert-orders', label: 'Cert Orders', icon: Award },
+  { page: 'community', label: 'Community', icon: UsersRound },
   { page: 'admin-announcements', label: 'Announcements', icon: Megaphone },
+  { page: 'admin-email', label: 'Email Center', icon: Mail },
   { page: 'admin-settings', label: 'Settings', icon: Settings },
 ]
 
@@ -392,11 +394,14 @@ function AdminSidebarContent({
 export function AdminDashboard() {
   const { currentUser, navigate, currentPage } = useAppStore()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-
+  // Email Center is a real page ('admin-email') in the global store routing.
   // Determine active admin page
-  const activePage = (['admin-dashboard', 'admin-users', 'admin-courses', 'admin-analytics', 'admin-library', 'admin-cert-orders', 'admin-messages', 'admin-donations', 'admin-settings', 'admin-live-chat', 'admin-announcements'].includes(currentPage)
+  const activePage = (['admin-dashboard', 'admin-users', 'admin-courses', 'admin-analytics', 'admin-library', 'admin-cert-orders', 'admin-messages', 'admin-donations', 'admin-settings', 'admin-live-chat', 'admin-announcements', 'admin-email'].includes(currentPage)
     ? currentPage
     : 'admin-dashboard') as AdminPage
+
+  // Sidebar highlight target
+  const sidebarActivePage: AdminPage = activePage
 
   // Access denied check
   if (!currentUser || currentUser.role !== 'admin') {
@@ -420,7 +425,7 @@ export function AdminDashboard() {
     )
   }
 
-  const handleNavClick = (page: AdminPage) => {
+  const handleNavClick = (page: AdminPage | 'community') => {
     navigate(page)
     setMobileMenuOpen(false)
   }
@@ -430,7 +435,7 @@ export function AdminDashboard() {
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-[280px] lg:flex-col lg:fixed lg:inset-y-0 bg-card border-r border-border/50">
         <AdminSidebarContent
-          activePage={activePage}
+          activePage={sidebarActivePage}
           onNavClick={handleNavClick}
           currentUser={currentUser}
           onExitAdmin={() => navigate('home')}
@@ -444,7 +449,7 @@ export function AdminDashboard() {
             <SheetTitle>Admin Navigation</SheetTitle>
           </SheetHeaderUI>
           <AdminSidebarContent
-            activePage={activePage}
+            activePage={sidebarActivePage}
             onNavClick={handleNavClick}
             currentUser={currentUser}
             onExitAdmin={() => navigate('home')}
@@ -496,6 +501,7 @@ export function AdminDashboard() {
             </div>
           )}
           {activePage === 'admin-settings' && <SettingsSection />}
+          {activePage === 'admin-email' && <EmailCenterSection />}
         </main>
       </div>
     </div>
@@ -4934,6 +4940,9 @@ function SettingsSection() {
                 <ImagePlus className="h-4 w-4 text-amber-600" />
                 Director Signature
               </Label>
+              <p className="text-[11px] text-muted-foreground">
+                Signed automatically onto every certificate and transcript. If no image is uploaded, the system signs with a script font using the Director Name below.
+              </p>
               <input
                 type="file"
                 accept="image/*"
@@ -4980,7 +4989,7 @@ function SettingsSection() {
                     <>
                       <ImagePlus className="h-6 w-6 text-amber-400" />
                       <span className="text-xs text-muted-foreground">Click to upload signature</span>
-                      <span className="text-[10px] text-muted-foreground">PNG, JPG, or SVG</span>
+                      <span className="text-[10px] text-muted-foreground">PNG, JPG, or SVG · used on certificates &amp; transcripts</span>
                     </>
                   )}
                 </button>
@@ -6099,6 +6108,473 @@ function SettingsSection() {
                   </span>
                 </div>
               ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+// ─── Email Center Section ─────────────────────────────────────────────────────
+
+interface EmailLogEntry {
+  id: string
+  to: string
+  subject: string
+  type: string
+  status: string
+  error: string | null
+  createdAt: string
+  user?: { id: string; name: string; email: string } | null
+}
+
+interface EmailLogsStats {
+  total: number
+  sent: number
+  failed: number
+  welcome: number
+  passwordReset: number
+  courseComplete: number
+  enrollWelcome: number
+  inactivityNudge: number
+}
+
+interface EmailLogsResponse {
+  emails: EmailLogEntry[]
+  total: number
+  stats: EmailLogsStats
+}
+
+interface SweepSummaryResult {
+  skipped?: boolean
+  reason?: string
+  checked: number
+  sent: number
+  skippedCount: number
+}
+
+const SMTP_FORM_FIELDS: { key: string; label: string; placeholder?: string; inputType?: string; hint?: string }[] = [
+  { key: 'smtp_host', label: 'SMTP Host', placeholder: 'smtp.example.com' },
+  { key: 'smtp_port', label: 'SMTP Port', placeholder: '465', hint: '465 = SSL/TLS, 587 = STARTTLS' },
+  { key: 'smtp_user', label: 'SMTP Username', placeholder: 'user@example.com' },
+  { key: 'smtp_pass', label: 'SMTP Password', inputType: 'password', placeholder: 'SMTP or app password' },
+  { key: 'smtp_from_email', label: 'From Email', placeholder: 'noreply@dreamcraft.org' },
+  { key: 'smtp_from_name', label: 'From Name', placeholder: 'DreamCraft Christian Institute' },
+  { key: 'site_url', label: 'Site URL', placeholder: 'https://dreamcraft-lms-jdo0.zai-ai.site', hint: 'Used for links and buttons inside emails' },
+]
+
+function formatEmailTimestamp(dateStr: string) {
+  return new Date(dateStr).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+function getEmailStatusBadgeClass(status: string) {
+  switch (status) {
+    case 'sent':
+      return 'bg-emerald-100 text-emerald-800 border-emerald-200'
+    case 'logged':
+      return 'bg-amber-100 text-amber-800 border-amber-200'
+    case 'failed':
+      return 'bg-red-100 text-red-800 border-red-200'
+    default:
+      return 'bg-gray-100 text-gray-800 border-gray-200'
+  }
+}
+
+function getEmailTypeLabel(type: string) {
+  return type.replace(/_/g, ' ')
+}
+
+function EmailCenterSection() {
+  const { currentUser } = useAppStore()
+  const adminId = currentUser?.id || ''
+
+  const [settingsMap, setSettingsMap] = useState<Record<string, string>>({})
+  const [form, setForm] = useState<Record<string, string>>({})
+  const [secureEnabled, setSecureEnabled] = useState(true)
+  const [emailEnabled, setEmailEnabled] = useState(true)
+  const [logs, setLogs] = useState<EmailLogEntry[]>([])
+  const [logStats, setLogStats] = useState<EmailLogsStats | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [savingSmtp, setSavingSmtp] = useState(false)
+  const [sendingTest, setSendingTest] = useState(false)
+  const [sweeping, setSweeping] = useState(false)
+  const [testResult, setTestResult] = useState<string | null>(null)
+  const [sweepResult, setSweepResult] = useState<string | null>(null)
+
+  const fetchSettings = useCallback(async () => {
+    try {
+      const res = await fetch('/api/settings')
+      if (!res.ok) throw new Error('Failed to fetch settings')
+      const data = (await res.json()) as SiteSetting[]
+      const map: Record<string, string> = {}
+      for (const setting of data) map[setting.key] = setting.value
+      setSettingsMap(map)
+      setForm({
+        smtp_host: map.smtp_host || '',
+        smtp_port: map.smtp_port || '465',
+        smtp_user: map.smtp_user || '',
+        smtp_pass: map.smtp_pass || '',
+        smtp_from_email: map.smtp_from_email || '',
+        smtp_from_name: map.smtp_from_name || 'DreamCraft Christian Institute',
+        site_url: map.site_url || '',
+      })
+      const portValue = map.smtp_port || '465'
+      const secureRaw = (map.smtp_secure || '').toLowerCase()
+      setSecureEnabled(secureRaw === '' ? portValue === '465' : secureRaw === 'true')
+      setEmailEnabled((map.email_enabled || 'true').toLowerCase() !== 'false')
+    } catch (err) {
+      console.error('Error fetching email settings:', err)
+      toast.error('Failed to load SMTP settings')
+    }
+  }, [])
+
+  const fetchLogs = useCallback(async () => {
+    try {
+      const res = await fetch('/api/email?action=logs&limit=25')
+      if (!res.ok) throw new Error('Failed to fetch email logs')
+      const data = (await res.json()) as EmailLogsResponse
+      setLogs(data.emails || [])
+      setLogStats(data.stats || null)
+    } catch (err) {
+      console.error('Error fetching email logs:', err)
+      toast.error('Failed to load email log')
+    }
+  }, [])
+
+  useEffect(() => {
+    let mounted = true
+    Promise.all([fetchSettings(), fetchLogs()]).finally(() => {
+      if (mounted) setLoading(false)
+    })
+    return () => {
+      mounted = false
+    }
+  }, [fetchSettings, fetchLogs])
+
+  const smtpConfigured = Boolean(settingsMap.smtp_host && settingsMap.smtp_user && settingsMap.smtp_pass)
+
+  const saveSmtp = async () => {
+    setSavingSmtp(true)
+    try {
+      const payload: Record<string, string> = {
+        ...form,
+        smtp_secure: secureEnabled ? 'true' : 'false',
+        email_enabled: emailEnabled ? 'true' : 'false',
+      }
+      for (const [key, value] of Object.entries(payload)) {
+        const res = await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key, value }),
+        })
+        if (!res.ok) throw new Error(`Failed to save setting "${key}"`)
+      }
+      await fetchSettings()
+      toast.success('SMTP settings saved')
+    } catch (err) {
+      console.error('Error saving SMTP settings:', err)
+      toast.error(err instanceof Error ? err.message : 'Failed to save SMTP settings')
+    } finally {
+      setSavingSmtp(false)
+    }
+  }
+
+  const sendTest = async () => {
+    if (!adminId) return
+    setSendingTest(true)
+    try {
+      const res = await fetch('/api/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'test', userId: adminId }),
+      })
+      const data = (await res.json()) as { ok?: boolean; status?: string; to?: string; message?: string; error?: string }
+      if (!res.ok || !data.ok) throw new Error(data.error || data.message || 'Test email failed')
+      setTestResult(`${data.message || 'Test email processed'}${data.to ? ` — sent to ${data.to}` : ''}`)
+      toast.success(data.message || 'Test email on its way')
+      fetchLogs()
+    } catch (err) {
+      console.error('Error sending test email:', err)
+      toast.error(err instanceof Error ? err.message : 'Failed to send test email')
+    } finally {
+      setSendingTest(false)
+    }
+  }
+
+  const runSweep = async () => {
+    if (!adminId) return
+    setSweeping(true)
+    try {
+      const res = await fetch('/api/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sweep', userId: adminId }),
+      })
+      const data = (await res.json()) as { ok?: boolean; error?: string; summary?: SweepSummaryResult }
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Inactivity sweep failed')
+      const summary = data.summary
+      if (summary?.skipped) {
+        setSweepResult(`Sweep skipped: ${summary.reason || 'email sending is unavailable'}`)
+        toast.info('Sweep skipped')
+      } else if (summary) {
+        const skippedPart = summary.skippedCount > 0 ? `, ${summary.skippedCount} skipped` : ''
+        setSweepResult(`${summary.sent} nudges sent${skippedPart} (checked ${summary.checked} enrollments)`)
+        toast.success(summary.sent > 0 ? `${summary.sent} nudges sent` : 'Sweep finished — no nudges were due')
+      } else {
+        setSweepResult('Sweep finished')
+      }
+      fetchLogs()
+    } catch (err) {
+      console.error('Error running inactivity sweep:', err)
+      toast.error(err instanceof Error ? err.message : 'Failed to run inactivity sweep')
+    } finally {
+      setSweeping(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="max-w-4xl space-y-6">
+        <Skeleton className="h-9 w-56" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-72 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="max-w-4xl space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Email Center</h1>
+        <p className="text-muted-foreground mt-1">
+          Configure outgoing email, run automated sweeps, and monitor every message the system sends.
+        </p>
+      </div>
+
+      {/* SMTP status */}
+      <Card className="border-border/50">
+        <CardContent className="p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                <Mail className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Outgoing Email Status</p>
+                <p className="text-xs text-muted-foreground">
+                  From: {settingsMap.smtp_from_name || 'DreamCraft Christian Institute'} &lt;{settingsMap.smtp_from_email || settingsMap.smtp_user || 'not set'}&gt;
+                </p>
+              </div>
+            </div>
+            {emailEnabled ? (
+              smtpConfigured ? (
+                <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">SMTP configured</Badge>
+              ) : (
+                <Badge className="bg-amber-100 text-amber-800 border-amber-200">Not configured — emails are logged only</Badge>
+              )
+            ) : (
+              <Badge className="bg-amber-100 text-amber-800 border-amber-200">Email sending disabled</Badge>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* SMTP configuration form */}
+      <Card className="border-border/50">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg">SMTP Configuration</CardTitle>
+          <CardDescription>
+            Stored as site settings and applied within 60 seconds. When no SMTP host is set, emails are recorded in the log only.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {SMTP_FORM_FIELDS.map((field) => (
+              <div key={field.key} className="space-y-1.5">
+                <Label htmlFor={`email-${field.key}`} className="text-sm font-medium">
+                  {field.label}
+                </Label>
+                <Input
+                  id={`email-${field.key}`}
+                  type={field.inputType || 'text'}
+                  placeholder={field.placeholder}
+                  value={form[field.key] || ''}
+                  onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                />
+                {field.hint && <p className="text-[11px] text-muted-foreground">{field.hint}</p>}
+              </div>
+            ))}
+          </div>
+
+          <Separator />
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label htmlFor="email-secure" className="text-sm font-medium">Secure SSL/TLS</Label>
+                <p className="text-xs text-muted-foreground">Enabled by default for port 465</p>
+              </div>
+              <Switch
+                id="email-secure"
+                checked={secureEnabled}
+                onCheckedChange={(checked) => setSecureEnabled(checked)}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label htmlFor="email-enabled" className="text-sm font-medium">Email sending enabled</Label>
+                <p className="text-xs text-muted-foreground">Turn off to log emails without delivering them</p>
+              </div>
+              <Switch
+                id="email-enabled"
+                checked={emailEnabled}
+                onCheckedChange={(checked) => setEmailEnabled(checked)}
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3">
+            <Button variant="outline" onClick={fetchSettings} disabled={savingSmtp}>
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Reset
+            </Button>
+            <Button className="bg-primary hover:bg-primary/90" onClick={saveSmtp} disabled={savingSmtp}>
+              {savingSmtp ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              Save SMTP Settings
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Automated actions */}
+      <Card className="border-border/50">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg">Automated Email Actions</CardTitle>
+          <CardDescription>
+            The scheduler runs an inactivity sweep every 30 minutes. Students inactive for 3+ days receive at most two nudges per week.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap gap-3">
+            <Button
+              className="bg-primary hover:bg-primary/90"
+              onClick={sendTest}
+              disabled={sendingTest || !adminId}
+            >
+              {sendingTest ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4 mr-2" />
+              )}
+              Send Test Email
+            </Button>
+            <Button variant="outline" onClick={runSweep} disabled={sweeping || !adminId}>
+              {sweeping ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Users className="h-4 w-4 mr-2" />
+              )}
+              Run Inactivity Sweep Now
+            </Button>
+          </div>
+          {(testResult || sweepResult) && (
+            <div className="space-y-2 rounded-lg border border-border/50 bg-muted/40 p-3">
+              {testResult && (
+                <p className="text-xs text-muted-foreground flex items-center gap-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                  {testResult}
+                </p>
+              )}
+              {sweepResult && (
+                <p className="text-xs text-muted-foreground flex items-center gap-2">
+                  <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                  {sweepResult}
+                </p>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Email log */}
+      <Card className="border-border/50">
+        <CardHeader className="pb-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-lg">Email Log</CardTitle>
+              <CardDescription>Last 25 emails sent or logged by the system</CardDescription>
+            </div>
+            <Button variant="outline" size="sm" onClick={fetchLogs}>
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Refresh
+            </Button>
+          </div>
+          {logStats && (
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Badge variant="outline" className="bg-muted/60 text-foreground border-border/50">
+                Total: {logStats.total}
+              </Badge>
+              <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">Sent: {logStats.sent}</Badge>
+              <Badge className="bg-red-100 text-red-800 border-red-200">Failed: {logStats.failed}</Badge>
+            </div>
+          )}
+        </CardHeader>
+        <CardContent>
+          {logs.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">
+              No emails logged yet. Send a test email to verify the system.
+            </p>
+          ) : (
+            <div className="max-h-96 overflow-y-auto rounded-lg border border-border/50">
+              <Table>
+                <TableHeader className="sticky top-0 bg-card">
+                  <TableRow>
+                    <TableHead className="text-xs">To</TableHead>
+                    <TableHead className="text-xs">Subject</TableHead>
+                    <TableHead className="text-xs">Type</TableHead>
+                    <TableHead className="text-xs">Status</TableHead>
+                    <TableHead className="text-xs text-right">When</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {logs.map((log) => (
+                    <TableRow key={log.id}>
+                      <TableCell className="text-xs font-medium max-w-[160px] truncate" title={log.to}>
+                        {log.to}
+                      </TableCell>
+                      <TableCell className="text-xs max-w-[220px] truncate" title={log.subject}>
+                        {log.subject}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px]">
+                          {getEmailTypeLabel(log.type)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={`text-[10px] border ${getEmailStatusBadgeClass(log.status)}`}>
+                          {log.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-[11px] text-muted-foreground text-right whitespace-nowrap">
+                        {formatEmailTimestamp(log.createdAt)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           )}
         </CardContent>

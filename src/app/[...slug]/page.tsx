@@ -72,6 +72,8 @@ const KNOWN_PAGES = new Set<string>([
   'instructor-announcements',
   'store',
   'faculty',
+  'community',
+  'downloads',
 ])
 
 export default async function CatchAllPage({

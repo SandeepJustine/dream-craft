@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { sendCourseCompletionEmail } from '@/lib/email'
 
 export async function POST(request: NextRequest) {
   try {
@@ -244,6 +245,41 @@ async function checkAndGenerateCertificate(
       overallGrade: finalGrade,
     },
   })
+
+  // Fire-and-forget automated completion email — congratulations + pointer to
+  // download the certificate / diploma / degree from the student dashboard.
+  try {
+    const studentForEmail = await db.user.findUnique({
+      where: { id: enrollment.userId },
+      select: { email: true, name: true },
+    })
+    const courseForEmail = await db.course.findUnique({
+      where: { id: enrollment.courseId },
+      select: { title: true, degreePath: true, diplomaPath: true, lifeCoachingPath: true },
+    })
+    if (studentForEmail?.email && courseForEmail) {
+      const certType = courseForEmail.degreePath
+        ? 'degree'
+        : courseForEmail.diplomaPath
+          ? 'diploma'
+          : courseForEmail.lifeCoachingPath
+            ? 'life_coaching'
+            : 'certificate'
+      sendCourseCompletionEmail(
+        studentForEmail.email,
+        studentForEmail.name || 'Student',
+        courseForEmail.title,
+        `${finalGrade}%`,
+        certificateNumber,
+        enrollment.userId,
+        certType
+      ).catch((emailError) => {
+        console.error('Failed to send completion email:', emailError)
+      })
+    }
+  } catch (emailLookupError) {
+    console.error('Failed to prepare completion email:', emailLookupError)
+  }
 
   console.log(`Certificate auto-generated: ${certificateNumber} for enrollment ${enrollment.id}`)
   return certificate

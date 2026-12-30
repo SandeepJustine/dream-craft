@@ -23,6 +23,8 @@ const footerLinks = [
       { label: 'Student Dashboard', page: 'dashboard' as Page },
       { label: 'Course Catalog', page: 'courses' as Page },
       { label: 'Admissions', page: 'apply' as Page },
+      { label: 'Community', page: 'community' as Page },
+      { label: 'Downloads', page: 'downloads' as Page },
     ],
   },
 ]

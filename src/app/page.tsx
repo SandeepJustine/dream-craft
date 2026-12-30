@@ -33,6 +33,8 @@ import { LiveChatWidget } from '@/components/lms/LiveChatWidget'
 import { WhatsAppWidget } from '@/components/lms/WhatsAppWidget'
 import { ExternalChatInjector } from '@/components/lms/ExternalChatInjector'
 import { FacultyPage } from '@/components/lms/FacultyPage'
+import { DownloadsPanel } from '@/components/lms/DownloadsPanel'
+import { CommunityPage } from '@/components/lms/CommunityPage'
 import { TranslationProvider } from '@/lib/translation-context'
 import { PageTranslator } from '@/components/lms/PageTranslator'
 import { ThemeApplier } from '@/components/lms/ThemeApplier'
@@ -102,7 +104,7 @@ export default function Home() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [hydrateFromPath, hydrateUser])
 
-  const adminPages = ['admin-dashboard', 'admin-users', 'admin-courses', 'admin-analytics', 'admin-library', 'admin-settings', 'admin-cert-orders', 'admin-messages', 'admin-donations', 'admin-live-chat', 'admin-announcements']
+  const adminPages = ['admin-dashboard', 'admin-users', 'admin-courses', 'admin-analytics', 'admin-library', 'admin-settings', 'admin-cert-orders', 'admin-messages', 'admin-donations', 'admin-live-chat', 'admin-announcements', 'admin-email']
   const instructorPages = ['instructor-dashboard', 'instructor-courses', 'instructor-students', 'instructor-grading', 'instructor-library', 'instructor-forum', 'instructor-quizzes', 'instructor-live-classes', 'instructor-messages', 'instructor-announcements']
   const isAdminPage = adminPages.includes(currentPage)
   const isInstructorPage = instructorPages.includes(currentPage)
@@ -129,6 +131,10 @@ export default function Home() {
         return <AboutPage />
       case 'faculty':
         return <FacultyPage />
+      case 'downloads':
+        return <DownloadsPanel />
+      case 'community':
+        return <CommunityPage />
       case 'apply':
         return <ApplyPage />
       case 'doctrine':
@@ -170,6 +176,8 @@ export default function Home() {
       case 'admin-live-chat':
         return <AdminDashboard />
       case 'admin-announcements':
+        return <AdminDashboard />
+      case 'admin-email':
         return <AdminDashboard />
       case 'instructor-dashboard':
       case 'instructor-courses':

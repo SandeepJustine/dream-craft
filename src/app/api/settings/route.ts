@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { invalidateEmailSettingsCache } from '@/lib/email'
 
 export async function GET(request: NextRequest) {
   try {
@@ -49,6 +50,12 @@ export async function POST(request: NextRequest) {
       update: { value },
       create: { key, value },
     })
+
+    // SMTP/email settings are cached in src/lib/email.ts for 60s — clear the
+    // cache so saved email configuration takes effect immediately
+    if (key.startsWith('smtp_') || ['email_enabled', 'site_url', 'smtp_from_email', 'smtp_from_name'].includes(key)) {
+      invalidateEmailSettingsCache()
+    }
 
     return NextResponse.json(setting)
   } catch (error) {

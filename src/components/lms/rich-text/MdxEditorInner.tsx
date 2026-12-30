@@ -41,7 +41,8 @@ import {
 } from '@mdxeditor/editor'
 import '@mdxeditor/editor/style.css'
 import { plainTextCodeBlockDescriptor } from './PlainTextCodeBlockEditor'
-import { alignmentPlugin, AlignmentToolbarButtons } from './alignment'
+import { AlignmentToolbarButtons } from './alignment'
+import { typographyPlugin, TypographyToolbarButtons } from './typography'
 
 // ─── Image upload (announcement / description inline images) ─────────────────
 // Uploads through /api/upload and returns the relative URL the editor embeds
@@ -63,11 +64,13 @@ async function uploadImageFile(file: File): Promise<string> {
 // Plugins: headings, lists, quotes, rules, links, tables, inline/blocked code
 // and the markdown shortcuts (**bold**, *italic*, ctrl+B …). The toolbar keeps
 // a compact professional set: undo/redo · block type (P/H1–H3/quote) ·
-// bold italic underline · strikethrough sup sub · inline code · bullet/number
-// lists · paragraph alignment · table · link · code block (HTML snippets) ·
-// image upload · divider.
+// bold italic underline · strikethrough sup sub · inline code · font size &
+// font style · bullet/number lists · paragraph alignment · table · link ·
+// code block (HTML snippets) · image upload · divider.
+// typographyPlugin owns ALL ::: directive machinery (it is a superset of the
+// older alignmentPlugin — the two must never be registered together).
 const editorPlugins = [
-  alignmentPlugin(),
+  typographyPlugin(),
   headingsPlugin(),
   listsPlugin(),
   quotePlugin(),
@@ -97,6 +100,8 @@ const editorPlugins = [
         <BoldItalicUnderlineToggles />
         <StrikeThroughSupSubToggles />
         <CodeToggle />
+        <Separator />
+        <TypographyToolbarButtons />
         <Separator />
         <ListsToggle options={['bullet', 'number']} />
         <InsertCodeBlock />

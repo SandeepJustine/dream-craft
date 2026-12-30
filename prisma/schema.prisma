@@ -18,6 +18,7 @@ model User {
   phone        String?
   country      String?
   preferredLanguage String @default("en")
+  lastActiveAt DateTime      @default(now()) // heartbeat for engagement/inactivity emails
   enrolledAt   DateTime      @default(now())
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -41,6 +42,33 @@ model User {
   adminInstructorReceived AdminInstructorMessage[] @relation("AdminInstructorReceived")
   liveChatAssignments   LiveChatSession[] @relation("LiveChatAssignments")
   announcements         Announcement[]
+  communityChannelsCreated CommunityChannel[] @relation("CommunityChannelCreator")
+  communityMemberships  CommunityMembership[]
+  communityMessages     CommunityMessage[]
+  communityReactions    CommunityReaction[]
+  communityBansReceived CommunityBan[] @relation("CommunityBanTarget")
+  communityBansIssued   CommunityBan[] @relation("CommunityBanIssuer")
+  emailLogs             EmailLog[]
+}
+
+// Outbound email audit trail — every automated email is recorded here and
+// browsable in the admin Email Center.
+model EmailLog {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  body      String   @default("") // plain-text rendition
+  html      String?  // branded HTML rendition when applicable
+  type      String   @default("general") // welcome | enroll_welcome | inactivity_nudge | password_reset | course_complete | test | general
+  status    String   @default("queued") // sent (SMTP delivered) | logged (no SMTP configured) | failed
+  error     String?  // SMTP error detail when status = failed
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([type])
+  @@index([status])
+  @@index([createdAt])
 }
 
 // ─── Announcements ───────────────────────────────────────────────────────────
@@ -138,6 +166,7 @@ model Enrollment {
   enrolledAt     DateTime         @default(now())
   completedAt    DateTime?
   lastAccessedAt DateTime         @default(now())
+  lastNudgeSentAt DateTime?        // last inactivity encouragement email
   user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   course         Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   lessonProgress LessonProgress[]
@@ -486,4 +515,83 @@ model FacultyMember {
   order       Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+// ─── Community (global student hangout) ─────────────────────────────────────
+// Open, real-time community for students across the globe. Anyone signed in
+// can browse every channel and create new ones; joining a channel lets you
+// post. Only admins and instructors can remove a student from a channel or
+// from the whole community (CommunityBan). Channel creators get moderator
+// powers over their own channel's content (pin / delete messages) but can
+// NEVER remove members — that is reserved for admins + instructors.
+
+model CommunityChannel {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String   @default("")
+  category    String   @default("General") // General | Faith | Study | Support | Fun | Regional
+  icon        String   @default("💬") // emoji shown as the channel avatar
+  locked      Boolean  @default(false) // locked → only admins/instructors can post
+  createdById String
+  createdBy   User     @relation("CommunityChannelCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  memberships CommunityMembership[]
+  messages    CommunityMessage[]
+  bans        CommunityBan[]
+}
+
+model CommunityMembership {
+  id         String           @id @default(cuid())
+  channelId  String
+  channel    CommunityChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       String           @default("member") // member | moderator (channel creator)
+  joinedAt   DateTime         @default(now())
+  lastReadAt DateTime         @default(now())
+
+  @@unique([channelId, userId])
+}
+
+model CommunityMessage {
+  id        String             @id @default(cuid())
+  channelId String
+  channel   CommunityChannel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body      String
+  pinned    Boolean            @default(false)
+  isDeleted Boolean            @default(false) // soft delete keeps thread structure for the UI
+  deletedBy String?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  reactions CommunityReaction[]
+
+  @@index([channelId, createdAt])
+}
+
+model CommunityReaction {
+  id        String           @id @default(cuid())
+  messageId String
+  message   CommunityMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emoji     String
+  createdAt DateTime         @default(now())
+
+  @@unique([messageId, userId, emoji])
+}
+
+// channelId = null → banned from the ENTIRE community (no channel at all).
+model CommunityBan {
+  id         String            @id @default(cuid())
+  userId     String
+  user       User              @relation("CommunityBanTarget", fields: [userId], references: [id], onDelete: Cascade)
+  channelId  String?
+  channel    CommunityChannel? @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  reason     String            @default("")
+  bannedById String
+  bannedBy   User              @relation("CommunityBanIssuer", fields: [bannedById], references: [id], onDelete: Cascade)
+  createdAt  DateTime          @default(now())
 }

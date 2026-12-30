@@ -544,6 +544,7 @@ const sidebarNavItems = [
   { page: 'instructor-library' as const, label: 'Library', icon: Library },
   { page: 'instructor-announcements' as const, label: 'Announcements', icon: Megaphone },
   { page: 'instructor-forum' as const, label: 'Forum', icon: MessageSquare },
+  { page: 'community' as const, label: 'Community', icon: Globe },
 ]
 
 function calculateLetterGrade(score: number): string {

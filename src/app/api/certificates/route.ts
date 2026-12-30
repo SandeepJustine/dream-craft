@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { notifyCompletion } from '@/lib/notifications'
+import { sendCourseCompletionEmail } from '@/lib/email'
 
 /**
  * Calculate letter grade using the international grading system
@@ -448,7 +449,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    // Send completion notification email
+    // Send completion notification (dashboard) + automated congratulatory email
     try {
       const student = await db.user.findUnique({ where: { id: userId } })
       const courseForNotif = await db.course.findUnique({ where: { id: courseId } })
@@ -464,6 +465,35 @@ export async function POST(request: NextRequest) {
       }
     } catch (notifError) {
       console.error('Failed to send completion notification:', notifError)
+    }
+
+    // Fire-and-forget automated completion email — congratulations + pointer
+    // to download the certificate / diploma / degree from the student
+    // dashboard. Never let email failure break the certificate flow.
+    try {
+      const studentForEmail = await db.user.findUnique({
+        where: { id: userId },
+        select: { email: true, name: true },
+      })
+      const courseForEmail = await db.course.findUnique({
+        where: { id: courseId },
+        select: { title: true },
+      })
+      if (studentForEmail?.email && courseForEmail) {
+        sendCourseCompletionEmail(
+          studentForEmail.email,
+          studentForEmail.name || 'Student',
+          courseForEmail.title,
+          letterGrade ? `${letterGrade} (${finalGrade}%)` : `${finalGrade}%`,
+          certificateNumber,
+          userId,
+          certType
+        ).catch((emailError) => {
+          console.error('Failed to send completion email:', emailError)
+        })
+      }
+    } catch (emailLookupError) {
+      console.error('Failed to prepare completion email:', emailLookupError)
     }
 
     return NextResponse.json({
