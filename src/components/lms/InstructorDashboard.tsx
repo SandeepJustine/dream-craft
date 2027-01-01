@@ -1576,13 +1576,17 @@ function DashboardSection({
 // (/uploads/<uuid>-<name>). Shows a toast on failure so the instructor
 // knows the upload didn't go through (prevents the silent "image saved
 // as null" bug where the dashboard then shows a placeholder).
-async function uploadFile(file: File): Promise<string | null> {
+async function uploadFile(file: File, label = 'Image'): Promise<string | null> {
   const formData = new FormData()
   formData.append('file', file)
   try {
     const res = await fetch('/api/upload', { method: 'POST', body: formData })
     if (res.ok) {
       const data = await res.json()
+      if (typeof data.url !== 'string' || !data.url) {
+        toast.error(`${label} upload failed: no file URL was returned`)
+        return null
+      }
       return data.url
     }
     // Try to extract a useful error message
@@ -1591,11 +1595,11 @@ async function uploadFile(file: File): Promise<string | null> {
       const err = await res.json()
       if (err?.error) msg = err.error
     } catch { /* ignore */ }
-    toast.error(`Image upload failed: ${msg}`)
+    toast.error(`${label} upload failed: ${msg}`)
     return null
   } catch (err) {
     console.error('Upload error:', err)
-    toast.error('Image upload failed — network error. Please try again.')
+    toast.error(`${label} upload failed — network error. Please try again.`)
     return null
   }
 }
@@ -2862,7 +2866,14 @@ function CourseManagementView({
   }
 
   const handleSaveLesson = async () => {
-    if (!lessonTitle || !lessonModuleId || !currentUser) return
+    if (!currentUser) {
+      toast.error('Please sign in again before saving this lesson')
+      return
+    }
+    if (!lessonTitle.trim() || !lessonModuleId) {
+      toast.error('A lesson title and module are required')
+      return
+    }
     setLessonSaving(true)
     try {
       let videoUrl = lessonVideoUrl
@@ -2872,75 +2883,62 @@ function CourseManagementView({
       let resourceUrl = lessonResourceUrl
 
       if (lessonVideoFile) {
-        const url = await uploadFile(lessonVideoFile)
-        if (url) videoUrl = url
+        const url = await uploadFile(lessonVideoFile, 'Video')
+        if (!url) return
+        videoUrl = url
       }
       if (lessonAudioFile) {
-        const url = await uploadFile(lessonAudioFile)
-        if (url) audioUrl = url
+        const url = await uploadFile(lessonAudioFile, 'Audio')
+        if (!url) return
+        audioUrl = url
       }
       if (lessonPdfFile) {
-        const url = await uploadFile(lessonPdfFile)
-        if (url) pdfUrl = url
+        const url = await uploadFile(lessonPdfFile, 'PDF')
+        if (!url) return
+        pdfUrl = url
       }
       if (lessonPresentationFile) {
-        const url = await uploadFile(lessonPresentationFile)
-        if (url) presentationUrl = url
+        const url = await uploadFile(lessonPresentationFile, 'Presentation')
+        if (!url) return
+        presentationUrl = url
       }
       if (lessonResourceFile) {
-        const url = await uploadFile(lessonResourceFile)
-        if (url) resourceUrl = url
+        const url = await uploadFile(lessonResourceFile, 'Resource')
+        if (!url) return
+        resourceUrl = url
       }
 
-      if (editingLesson) {
-        const res = await fetch('/api/lessons', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'update',
-            lessonId: editingLesson.id,
-            title: lessonTitle,
-            content: lessonContent,
-            videoUrl,
-            audioUrl,
-            codeSnippet: lessonCodeSnippet,
-            pdfUrl,
-            presentationUrl,
-            embedCode: lessonEmbedCode,
-            externalUrl: lessonExternalUrl,
-            resourceUrl,
-            duration: lessonDuration,
-            userId: currentUser.id,
-          }),
-        })
-        if (res.ok) fetchModules()
-      } else {
-        const res = await fetch('/api/lessons', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'create',
-            moduleId: lessonModuleId,
-            title: lessonTitle,
-            content: lessonContent,
-            videoUrl,
-            audioUrl,
-            codeSnippet: lessonCodeSnippet,
-            pdfUrl,
-            presentationUrl,
-            embedCode: lessonEmbedCode,
-            externalUrl: lessonExternalUrl,
-            resourceUrl,
-            duration: lessonDuration,
-            userId: currentUser.id,
-          }),
-        })
-        if (res.ok) fetchModules()
+      const res = await fetch('/api/lessons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: editingLesson ? 'update' : 'create',
+          ...(editingLesson ? { lessonId: editingLesson.id } : { moduleId: lessonModuleId }),
+          title: lessonTitle,
+          content: lessonContent,
+          videoUrl,
+          audioUrl,
+          codeSnippet: lessonCodeSnippet,
+          pdfUrl,
+          presentationUrl,
+          embedCode: lessonEmbedCode,
+          externalUrl: lessonExternalUrl,
+          resourceUrl,
+          duration: lessonDuration,
+          userId: currentUser.id,
+        }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.error || `Failed to save lesson (HTTP ${res.status})`)
       }
+      fetchModules()
       setShowLessonDialog(false)
       resetLessonDialog()
+      toast.success(editingLesson ? 'Lesson updated' : 'Lesson created')
     } catch (err) {
       console.error('Error saving lesson:', err)
+      toast.error(err instanceof Error ? err.message : 'Failed to save lesson')
     } finally {
       setLessonSaving(false)
     }

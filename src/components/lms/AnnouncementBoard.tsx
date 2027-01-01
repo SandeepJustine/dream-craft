@@ -175,7 +175,10 @@ export function AnnouncementBoard({ canManage = false }: AnnouncementBoardProps)
 
   // ── Save (create or update) ──
   const handleSave = async () => {
-    if (!currentUser) return
+    if (!currentUser) {
+      toast.error('Please sign in again before saving this announcement')
+      return
+    }
     if (!formTitle.trim() || !formBody.trim()) {
       toast.error('Title and body are required')
       return
@@ -200,8 +203,11 @@ export function AnnouncementBoard({ canManage = false }: AnnouncementBoardProps)
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.error || `Failed to save announcement (HTTP ${res.status})`)
+      }
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to save announcement')
 
       if (editingId) {
         setAnnouncements((prev) => prev.map((a) => (a.id === editingId ? data : a)))

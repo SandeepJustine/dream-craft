@@ -75,7 +75,6 @@ const publicNavItems: { page: Page; label: string; icon: React.ReactNode }[] = [
   { page: 'home', label: 'Home', icon: <Home className="h-4 w-4" /> },
   { page: 'courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" /> },
   { page: 'about', label: 'About Us', icon: <Info className="h-4 w-4" /> },
-  { page: 'doctrine', label: 'Our Doctrine', icon: <FileText className="h-4 w-4" /> },
   { page: 'apply', label: 'Apply', icon: <GraduationCap className="h-4 w-4" /> },
   { page: 'donate', label: 'Donate', icon: <Heart className="h-4 w-4" /> },
   { page: 'store', label: 'Store', icon: <ShoppingBag className="h-4 w-4" /> },
@@ -492,7 +491,32 @@ export function Navbar() {
 
           {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-1">
-            {navItems.map((item) => (
+            {navItems.map((item) => item.page === 'about' ? (
+              <DropdownMenu key={item.page}>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className={`flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                      currentPage === 'about' || currentPage === 'doctrine'
+                        ? 'text-primary bg-primary/5'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                    }`}
+                  >
+                    {item.label}
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem onClick={() => handleNavClick('about')} className="cursor-pointer">
+                    <Info className="h-4 w-4 mr-2" />
+                    About Us
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleNavClick('doctrine')} className="cursor-pointer">
+                    <FileText className="h-4 w-4 mr-2" />
+                    Our Doctrine
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
               <button
                 key={item.page}
                 onClick={() => handleNavClick(item.page)}
@@ -672,18 +696,40 @@ export function Navbar() {
 
                   <nav className="flex-1 p-4 space-y-1">
                     {navItems.map((item) => (
-                      <button
-                        key={item.page}
-                        onClick={() => handleNavClick(item.page)}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${
-                          currentPage === item.page
-                            ? 'text-primary bg-primary/5'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                        }`}
-                      >
-                        {item.icon}
-                        {item.label}
-                      </button>
+                      <div key={item.page}>
+                        <button
+                          onClick={() => {
+                            handleNavClick(item.page)
+                            if (item.page === 'about') setMobileOpen(false)
+                          }}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${
+                            currentPage === item.page
+                              ? 'text-primary bg-primary/5'
+                              : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                          }`}
+                        >
+                          {item.icon}
+                          {item.label}
+                        </button>
+                        {item.page === 'about' && (
+                          <div className="pl-6">
+                            <button
+                              onClick={() => {
+                                handleNavClick('doctrine')
+                                setMobileOpen(false)
+                              }}
+                              className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${
+                                currentPage === 'doctrine'
+                                  ? 'text-primary bg-primary/5'
+                                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                              }`}
+                            >
+                              <FileText className="h-4 w-4" />
+                              Our Doctrine
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     ))}
                     {isLoggedIn && (currentUser?.role === 'instructor' || currentUser?.role === 'admin') && (
                       <button
